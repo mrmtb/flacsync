@@ -321,6 +321,41 @@ def del_dest_orphans( dest_dir, base_dir, sources ):
             os.rmdir(root)   # remove dir
          except OSError: pass
 
+def get_src_files_and_covers( base_dir, sources ):
+   """
+   Return lists of both source FLAC files and cover JPG files in a single filesystem walk.
+
+   :param base_dir:  Base directory of FLAC and cover files.
+   :type  base_dir:  str
+
+   :param sources:   List of 0 or more path strings, relative to
+                     :data:`base_dir` for bulding a subset of all source files.
+   :type  sources:   list
+
+   :returns: Tuple of (flac_files, cover_files) lists.
+   :rtype: tuple
+   """
+   flac_files = []
+   cover_files = []
+   
+   # walk all sub-directories once
+   for root, dirs, files in os.walk( base_dir, followlinks=True ):
+      for f in files:
+         ext = os.path.splitext(f)[1].lower()
+         full_path = os.path.abspath(os.path.join(root, f))
+         
+         if ext == '.flac':
+            flac_files.append(full_path)
+         elif ext == '.jpg':
+            cover_files.append(full_path)
+
+   # filter by sources if provided
+   if sources:
+      flac_files = [f for f in flac_files for p in sources if f.startswith(p)]
+      cover_files = [f for f in cover_files for p in sources if f.startswith(p)]
+   
+   return flac_files, cover_files
+
 def get_src_covers( base_dir, sources ):
    """
    Return a list of source cover files for updating.
@@ -334,17 +369,8 @@ def get_src_covers( base_dir, sources ):
 
    :returns: List of source files.
    """
-   input_files = []
-   # walk all sub-directories
-   for root, dirs, files in os.walk( base_dir, followlinks=True ):
-      # filter flac files
-      covers = (f for f in files if os.path.splitext(f)[1] == '.jpg')
-      input_files.extend( os.path.abspath(os.path.join(root,f)) for f in covers )
-
-   # remove files not found under one (or more) paths from the source list
-   if sources:
-      input_files = (f for f in input_files for p in sources if f.startswith(p))
-   return input_files
+   _, cover_files = get_src_files_and_covers(base_dir, sources)
+   return cover_files
 
 def get_src_files( base_dir, sources ):
    """
@@ -359,24 +385,8 @@ def get_src_files( base_dir, sources ):
 
    :returns: List of source files.
    """
-   input_files = []
-   
-#   for path,subdir,files in os.walk(base_dir, followlinks=True):
-#      for name in files:
-#          if (os.path.splitext(name)[1] == '.flac'): # or os.path.splitext(name)[1] == '.jpg'):
-#                input_files.extend(os.path.abspath(os.path.join(path, name)))
-
-   # walk all sub-directories
-   for root, dirs, files in os.walk( base_dir, followlinks=True ):
-      # filter flac files
-      flacs = (f for f in files if os.path.splitext(f)[1] == '.flac')
-      input_files.extend( os.path.abspath(os.path.join(root,f)) for f in flacs )
-
-   
-   # remove files not found under one (or more) paths from the source list
-   if sources:
-      input_files = (f for f in input_files for p in sources if f.startswith(p))
-   return input_files
+   flac_files, _ = get_src_files_and_covers(base_dir, sources)
+   return flac_files
 
 
 def normalize_sources( base_dir, sources ):
