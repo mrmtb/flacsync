@@ -367,10 +367,14 @@ class Mp3Encoder( _Encoder ):
       for k, v in mp3_fields.items():
           if v is not None:
               try:
-                  audio[k] = v.decode('utf-8')
+                  # In Python 3, strings are already Unicode, only decode if it's bytes
+                  if isinstance(v, bytes):
+                      audio[k] = v.decode('utf-8')
+                  else:
+                      audio[k] = str(v)  # Ensure it's a string
               except Exception as e:
                   print(f"Error setting tag '{k}' with value '{v}' in file '{self.dst}': {e}")
-                  audio[k] = v
+                  audio[k] = str(v)
       err = audio.save()
       return self._check_err(err, "MP3 tag failed:" )
 

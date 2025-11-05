@@ -90,7 +90,12 @@ class FlacDecoder( object ):
             shell=True, stdout=sp.PIPE).communicate()[0]
       tags = []
       for l in lines.splitlines():
-         key_val = l.decode('utf-8').split('=',1)
+         # Handle both bytes and string cases for Python 2/3 compatibility
+         if isinstance(l, bytes):
+            line_str = l.decode('utf-8')
+         else:
+            line_str = str(l)  # Ensure it's a string
+         key_val = line_str.split('=', 1)
          if len(key_val) == 2:
            tags.append(key_val[1].strip())
       return ' - '.join(tags) if tags else None
